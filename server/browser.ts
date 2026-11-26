@@ -17,6 +17,11 @@ export default async function startBrowser() {
         `--user-data-dir=${join(import.meta.dir, "..", "secrets", "profile")}`,
         "--no-first-run",
         "--no-default-browser-check",
+        "--disable-backgrounding-occluded-windows",
+        "--disable-renderer-backgrounding",
+        "--disable-background-timer-throttling",
+        "--disable-features=CalculateNativeWinOcclusion",
+        "--window-size=1280,800"
     ]);
     const deadline = Date.now() + 10000
     let res: Response | undefined
