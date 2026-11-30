@@ -36,7 +36,7 @@ export function connect(url: string): Promise<void> {
     })
 }
 
-export function send(method: string, params = {}) {
+export async function send(method: string, params = {}) {
     if (ws === undefined) {
         throw new Error("WebSocket undefined.")
     } if (ws.readyState !== 1) {

@@ -4,6 +4,8 @@ import { WebSocketServer, WebSocket } from "ws"
 import * as passwordHash from "./passwordHash.ts" // will be used later when logging in is created
 import startBrowser, { proc } from "./browser.ts"
 import * as cdp from "./cdp.ts"
+import type { Duplex } from "node:stream"
+
 
 
 
@@ -25,10 +27,14 @@ if (!env.SECRET) {
 if (!env.PORT) {
     console.warn("Missing process.env.PORT, deafaulting to 3000");
 }
-const port = env.PORT || 3000
+const port = env.PORT ? Number(env.PORT) : 3000
+const host = env.HOST || "127.0.0.1"
 const app: Express = express()
 const server = http.createServer(app)
-const wss = new WebSocketServer({ server })
+const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 })
+const allowedOrigin = env.ALLOWED_ORIGIN ?? `http://localhost:${port}`
+const sessions = new Map<string, number>()
+
 
 app.use(express.static('public'))
 app.use(express.static('dist'))
@@ -43,12 +49,39 @@ wss.on('connection', function connection(ws) {
         console.log(`recieved: ${message}`)
     })
 })
+function reject(socket: Duplex, status: string) {
+    socket.write(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`)
+    socket.destroy()
+}
+function getCookie(header: string | undefined, name: string): string | undefined {
+    if (!header) return undefined
+    for (const part of header.split(";")) {
+        const [key, ...rest] = part.trim().split("=")
+        if (key === name) return rest.join("=")
+    }
+    return undefined
+}
+server.on("upgrade", (req, socket, head) => {
+    if (req.headers.origin !== allowedOrigin) {
+        return reject(socket, "403 Forbidden")
+    }
+
+    const token = getCookie(req.headers.cookie, "session")
+    const expiry = token ? sessions.get(token) : undefined
+    if (expiry === undefined || expiry < Date.now()) {
+        return reject(socket, "401 Unauthorized")
+    }
+
+    wss.handleUpgrade(req, socket, head, (ws) => {
+        wss.emit("connection", ws, req)
+    })
+})
 
 
 async function startup() {
     let url 
     try {
-        server.listen(port, () => console.log(`Listening on port ${port}`))
+        server.listen(port, host, () => console.log(`Listening on port ${port}`))
         url = await startBrowser()
         await cdp.connect(url)
         console.log("CDP connected")
@@ -88,6 +121,10 @@ await cdp.send("Page.startScreencast", {
     maxHeight: 800,
 })
 await cdp.send("Page.navigate", { url: "https://youtube.com"})
+
+sessions.set("test", Date.now() + 3600000)
+cdp.send("Cookie", {session: "test"})
+
 
 const handleShutdown = (signal: number | NodeJS.Signals) => {
     proc.kill(signal);
