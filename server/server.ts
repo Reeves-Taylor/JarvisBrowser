@@ -75,6 +75,8 @@ app.post('/login', async (req, res) => {
 	res.json({ ok: true });
 });
 
+app.get('/me');
+
 wss.on('connection', function connection(ws) {
 	console.log('A new client connected!');
 	ws.send('Welcome new client!');
@@ -94,10 +96,22 @@ function getCookie(header: string | undefined, name: string): string | undefined
 	}
 	return undefined;
 }
-server.on('upgrade', (req, socket, head) => {
-	if (req.headers.origin !== allowedOrigin) {
-		return reject(socket, '403 Forbidden');
+function getSession(req: http.IncomingMessage): string | undefined {
+	const token = getCookie(req.headers.cookie, 'session');
+	if (!token) return undefined;
+
+	const expiry = sessions.get(token);
+	if (expiry === undefined) return undefined;
+
+	if (expiry < Date.now()) {
+		sessions.delete(token);
+		return undefined;
 	}
+	return token;
+}
+server.on('upgrade', (req, socket, head) => {
+	if (req.headers.origin !== allowedOrigin) return reject(socket, '403 Forbidden');
+	if (!getSession(req)) return reject(socket, '401 Unauthorized');
 
 	const token = getCookie(req.headers.cookie, 'session');
 	const expiry = token ? sessions.get(token) : undefined;
