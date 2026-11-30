@@ -35,12 +35,48 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 })
 const allowedOrigin = env.ALLOWED_ORIGIN ?? `http://localhost:${port}`
 const sessions = new Map<string, number>()
 
-
+app.use(express.json())
 app.use(express.static('public'))
 app.use(express.static('dist'))
 
 
-app.use(express.json())
+const SESSION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000
+const failures = new Map<string, { count: number, resetAt: number }>()
+
+app.post("/login", async (req, res) => {
+    const ip = req.ip ?? "unknown"
+    const now = Date.now()
+
+    const entry = failures.get(ip)
+    if (entry && entry.resetAt > now && entry.count >= 5) {
+        return res.status(429).json({ ok: false })
+    }
+
+    const { username, password } = req.body ?? {}
+    if (typeof username !== "string" || typeof password !== "string") {
+        return res.status(400).json({ ok: false })
+    }
+
+    // always verify, even for a wrong username, so timing doesn't leak which part was wrong
+    const passwordOk = await passwordHash.verifyPassword(password, env.PASSWORD_HASH!)
+    const userOk = username === env.BROWSER_USERNAME
+
+    if (!userOk || !passwordOk) {
+        if (entry && entry.resetAt > now) entry.count++
+        else failures.set(ip, { count: 1, resetAt: now + 60_000 })
+        return res.status(401).json({ ok: false })
+    }
+
+    failures.delete(ip)
+    const token = passwordHash.generateSecret()
+    sessions.set(token, now + SESSION_LIFETIME_MS)
+    res.cookie("session", token, {
+        httpOnly: true,
+        sameSite: "strict",
+        maxAge: SESSION_LIFETIME_MS,
+    })
+    res.json({ ok: true })
+})
 
 wss.on('connection', function connection(ws) {
     console.log('A new client connected!')
@@ -76,6 +112,8 @@ server.on("upgrade", (req, socket, head) => {
         wss.emit("connection", ws, req)
     })
 })
+
+
 
 
 async function startup() {
@@ -120,10 +158,6 @@ await cdp.send("Page.startScreencast", {
     maxWidth: 1280,
     maxHeight: 800,
 })
-await cdp.send("Page.navigate", { url: "https://youtube.com"})
-
-sessions.set("test", Date.now() + 3600000)
-cdp.send("Cookie", {session: "test"})
 
 
 const handleShutdown = (signal: number | NodeJS.Signals) => {
