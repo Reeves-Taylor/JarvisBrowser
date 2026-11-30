@@ -81,3 +81,5 @@ function sendMessage(message: string) {
 		console.warn('WebSocket is not open.');
 	}
 }
+
+fetch('/me').then((res) => (res.status === 200 ? showApp() : showLogin()));
