@@ -1,6 +1,7 @@
 const chatForm = document.getElementById('chatForm');
 const loginForm = document.getElementById('loginForm');
 const canvas = document.querySelector('canvas');
+
 let socket: WebSocket | undefined;
 
 if (
@@ -10,6 +11,8 @@ if (
 ) {
 	throw new Error('Missing required elements');
 }
+
+const ctx = canvas.getContext('2d');
 
 function showApp() {
 	if (loginForm) loginForm.hidden = true;
@@ -61,8 +64,6 @@ loginForm.addEventListener('submit', async (e) => {
 		}
 	}
 });
-
-const ctx = canvas.getContext('2d');
 
 chatForm.addEventListener('submit', async (e) => {
 	e.preventDefault();

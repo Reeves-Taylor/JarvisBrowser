@@ -75,7 +75,9 @@ app.post('/login', async (req, res) => {
 	res.json({ ok: true });
 });
 
-app.get('/me');
+app.get('/me', (req, res) => {
+	res.sendStatus(getSession(req) ? 200 : 401);
+});
 
 wss.on('connection', function connection(ws) {
 	console.log('A new client connected!');
@@ -112,12 +114,6 @@ function getSession(req: http.IncomingMessage): string | undefined {
 server.on('upgrade', (req, socket, head) => {
 	if (req.headers.origin !== allowedOrigin) return reject(socket, '403 Forbidden');
 	if (!getSession(req)) return reject(socket, '401 Unauthorized');
-
-	const token = getCookie(req.headers.cookie, 'session');
-	const expiry = token ? sessions.get(token) : undefined;
-	if (expiry === undefined || expiry < Date.now()) {
-		return reject(socket, '401 Unauthorized');
-	}
 
 	wss.handleUpgrade(req, socket, head, (ws) => {
 		wss.emit('connection', ws, req);
