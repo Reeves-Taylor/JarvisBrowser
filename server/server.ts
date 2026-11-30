@@ -28,7 +28,7 @@ const host = env.HOST || '127.0.0.1';
 const app: Express = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
-const allowedOrigin = env.ALLOWED_ORIGIN ?? `http://localhost:${port}`;
+const allowedOrigin = env.ALLOWED_ORIGIN || `http://localhost:${port}`;
 const sessions = new Map<string, number>();
 
 app.use(express.json());
