@@ -143,12 +143,12 @@ await cdp.send('Emulation.setDeviceMetricsOverride', {
 	deviceScaleFactor: 1,
 	mobile: false,
 });
-let latestFrame: Buffer;
+let latestFrame: Buffer | undefined;
 cdp.on('Page.screencastFrame', (params) => {
 	cdp.send('Page.screencastFrameAck', { sessionId: params.sessionId }).catch(() => {});
-	latestFrame = Buffer.from(params.data, 'base64');
+	latestFrame = Buffer?.from(params.data, 'base64');
 	wss.clients.forEach((client) => {
-		if (client.readyState != WebSocket.OPEN) {
+		if (client.readyState != WebSocket.OPEN || !latestFrame) {
 			return;
 		}
 		client.send(latestFrame);
