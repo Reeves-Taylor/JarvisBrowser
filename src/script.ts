@@ -58,7 +58,7 @@ loginForm.addEventListener('submit', async (e) => {
 	const user = data.get('user');
 	const pass = data.get('pass');
 	if (typeof user !== 'string' || typeof pass !== 'string') {
-		setLoginError(loginMessages[400]);
+		setLoginError('Enter a username and password.');
 		return;
 	}
 	const status = await postLogin(user, pass);
@@ -67,17 +67,7 @@ loginForm.addEventListener('submit', async (e) => {
 		setLoginError();
 		return showApp();
 	}
-	setLoginError(loginMessages[status] ?? 'Could not reach the server.');
-	if (typeof pass == 'string' && typeof user === 'string') {
-		const res = await fetch('/login', {
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ username: user, password: pass }),
-		});
-		if (res.status === 200) {
-			showApp();
-		}
-	}
+	setLoginError(loginMessage(status));
 });
 
 chatForm.addEventListener('submit', async (e) => {
@@ -95,10 +85,12 @@ const loginMessages: Record<number, string> = {
 	429: 'Too many attempts. Wait a minute.',
 };
 
-function setLoginError(message = '') {
-	loginError!.textContent = message;
-	loginError!.hidden = !message;
-}
+const loginMessage = (status: number) => loginMessages[status] ?? 'Could not reach the server.';
+
+const setLoginError = (message = '') => {
+	loginError.textContent = message;
+	loginError.hidden = !message;
+};
 
 async function postLogin(username: string, password: string) {
 	try {
