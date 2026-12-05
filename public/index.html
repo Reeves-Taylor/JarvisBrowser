@@ -9,9 +9,20 @@
 	</head>
 	<body>
 		<form id="loginForm" hidden>
-			<input type="text" name="user" placeholder="Type your Username" />
-			<input type="password" name="pass" autocomplete placeholder="Type your Password" />
+			<input
+				type="text"
+				name="user"
+				autocomplete="username"
+				placeholder="Type your Username"
+			/>
+			<input
+				type="password"
+				name="pass"
+				autocomplete="current-password"
+				placeholder="Type your Password"
+			/>
 			<button name="loginButton" type="submit">Login</button>
+			<p id="loginError" role="alert" hidden></p>
 		</form>
 		<form id="chatForm" hidden>
 			<input type="text" name="message" placeholder="Type your message" />

@@ -81,7 +81,6 @@ app.get('/me', (req, res) => {
 
 wss.on('connection', function connection(ws) {
 	console.log('A new client connected!');
-	ws.send('Welcome new client!');
 	ws.on('message', function incoming(message) {
 		console.log(`recieved: ${message}`);
 	});
