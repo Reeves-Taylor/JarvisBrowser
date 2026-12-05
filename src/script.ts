@@ -57,7 +57,7 @@ loginForm.addEventListener('submit', async (e) => {
 	const data = new FormData(loginForm);
 	const user = data.get('user');
 	const pass = data.get('pass');
-	if (typeof user !== 'string' || typeof pass !== 'string') {
+	if (typeof user !== 'string' || typeof pass !== 'string' || !user || !pass) {
 		setLoginError('Enter a username and password.');
 		return;
 	}
